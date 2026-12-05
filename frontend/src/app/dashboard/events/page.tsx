@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import Image from 'next/image';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { apiFetch, getAccessToken } from '../../../lib/api';
+import { apiFetch } from '../../../lib/api';
 import { useAuth } from '../../../providers/AuthProvider';
 import {
   Calendar,
@@ -150,25 +150,10 @@ export default function EventsPage() {
     bodyFormData.append('banner', file);
 
     try {
-      // Call backend directly on port 5000 bypassing the Next.js rewrite proxy
-      // which corrupts multipart/form-data body request streams.
-      const directUrl = `http://localhost:5000/api/v1/events/upload`;
-      const token = getAccessToken() || '';
-
-      const response = await fetch(directUrl, {
+      const res = await apiFetch('/events/upload', {
         method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${token}`,
-        },
         body: bodyFormData,
       });
-
-      if (!response.ok) {
-        const errJson = await response.json().catch(() => ({}));
-        throw new Error(errJson.error || `HTTP error! Status: ${response.status}`);
-      }
-
-      const res = await response.json();
       setFormData((prev) => ({ ...prev, bannerImageUrl: res.bannerImageUrl }));
     } catch (err: unknown) {
       setFormError(err instanceof Error ? err.message : 'Banner upload failed');
